@@ -12,8 +12,10 @@ shop_project/
 ├── tests/
 │ ├── __init__.py
 │ └── test_widget.py
+├── .coverage
 ├── .flake8
 ├── main.py
+├── poetry.lock
 ├── pyproject.toml
 └── README.md
 ```
