@@ -1,6 +1,6 @@
 import pytest
 
-from main import Category, Product, load_products_from_json
+from src.models import Category, Product, load_products_from_json
 
 
 @pytest.fixture(autouse=True)
