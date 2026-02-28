@@ -8,10 +8,11 @@ shop_project/
 ├── data/
 │ └── products.json
 ├── src/
-│ └── __init__.py
+│ ├── __init__.py
+│ └── models.py
 ├── tests/
 │ ├── __init__.py
-│ └── test_widget.py
+│ └── test_product_category.py
 ├── .coverage
 ├── .flake8
 ├── main.py

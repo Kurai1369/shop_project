@@ -1,4 +1,3 @@
-import json
 from typing import List, Dict, Any
 
 
@@ -8,8 +7,33 @@ class Product:
     def __init__(self, name: str, description: str, price: float, quantity: int):
         self.name: str = name
         self.description: str = description
-        self.price: float = price
+        self.__price: float = price
         self.quantity: int = quantity
+
+    @property
+    def price(self) -> float:
+        """Геттер для атрибута цены."""
+        return self.__price
+
+    @price.setter
+    def price(self, new_price: float) -> None:
+        """Сеттер для атрибута цены с проверкой."""
+        if new_price <= 0:
+            print("Цена не должна быть нулевая или отрицательная")
+        else:
+            self.__price = new_price
+
+    @classmethod
+    def new_product(cls, product_data: Dict[str, Any]) -> "Product":
+        """
+        Класс-метод для создания продукта из словаря.
+        """
+        return cls(
+            name=product_data["name"],
+            description=product_data["description"],
+            price=product_data["price"],
+            quantity=product_data["quantity"]
+        )
 
 
 class Category:
@@ -21,44 +45,25 @@ class Category:
     def __init__(self, name: str, description: str, products: List[Product]):
         self.name: str = name
         self.description: str = description
-        self.products: List[Product] = products
+        self.__products: List[Product] = products
 
-        # Обновляем атрибуты класса
         Category.category_count += 1
         Category.product_count += len(products)
 
+    @property
+    def products(self) -> str:
+        """
+        Геттер для приватного атрибута products.
+        Возвращает строку со всеми продуктами.
+        """
+        result = ""
+        for product in self.__products:
+            result += f"{product.name}, {product.price} руб. Остаток: {product.quantity} шт.\n"
+        return result
 
-def load_products_from_json(filepath: str = "data/products.json") -> List[Category]:
-    """
-    Загружает данные о категориях и товарах из JSON файла.
-    Возвращает список объектов Category.
-    """
-    categories: List[Category] = []
-    try:
-        with open(filepath, 'r', encoding='utf-8') as file:
-            data: List[Dict[str, Any]] = json.load(file)
-
-        for category_data in data:
-            products: List[Product] = []
-            for product_data in category_data.get("products", []):
-                product = Product(
-                    name=product_data["name"],
-                    description=product_data["description"],
-                    price=product_data["price"],
-                    quantity=product_data["quantity"]
-                )
-                products.append(product)
-
-            category = Category(
-                name=category_data["name"],
-                description=category_data["description"],
-                products=products
-            )
-            categories.append(category)
-
-    except FileNotFoundError:
-        print(f"Файл {filepath} не найден.")
-    except json.JSONDecodeError:
-        print(f"Ошибка при чтении JSON из файла {filepath}.")
-
-    return categories
+    def add_product(self, product: Product) -> None:
+        """
+        Метод для добавления продукта в категорию.
+        """
+        self.__products.append(product)
+        Category.product_count += 1
