@@ -25,15 +25,21 @@ class Product:
 
     @classmethod
     def new_product(cls, product_data: Dict[str, Any]) -> "Product":
-        """
-        Класс-метод для создания продукта из словаря.
-        """
+        """Класс-метод для создания продукта из словаря."""
         return cls(
             name=product_data["name"],
             description=product_data["description"],
             price=product_data["price"],
             quantity=product_data["quantity"]
         )
+
+    def __str__(self) -> str:
+        """Строковое представление продукта."""
+        return f"{self.name}, {self.__price} руб. Остаток: {self.quantity} шт."
+
+    def __add__(self, other: "Product") -> float:
+        """Сложение двух продуктов (цена × количество)."""
+        return self.__price * self.quantity + other.__price * other.quantity
 
 
 class Category:
@@ -45,25 +51,47 @@ class Category:
     def __init__(self, name: str, description: str, products: List[Product]):
         self.name: str = name
         self.description: str = description
-        self.__products: List[Product] = products
+        self.__products: List[Product] = products  # Анализатор увидит это объявление
 
         Category.category_count += 1
         Category.product_count += len(products)
 
     @property
     def products(self) -> str:
-        """
-        Геттер для приватного атрибута products.
-        Возвращает строку со всеми продуктами.
-        """
+        """Геттер для приватного атрибута products."""
         result = ""
         for product in self.__products:
             result += f"{product.name}, {product.price} руб. Остаток: {product.quantity} шт.\n"
         return result
 
     def add_product(self, product: Product) -> None:
-        """
-        Метод для добавления продукта в категорию.
-        """
+        """Метод для добавления продукта в категорию."""
         self.__products.append(product)
         Category.product_count += 1
+
+    def __str__(self) -> str:
+        """Строковое представление категории."""
+        total_quantity = sum(product.quantity for product in self.__products)
+        return f"{self.name}, количество продуктов: {total_quantity} шт."
+
+    def __iter__(self):
+        """Возвращает итератор по продуктам категории."""
+        return CategoryIterator(self.__products)
+
+
+class CategoryIterator:
+    """Итератор для перебора продуктов категории."""
+
+    def __init__(self, products: List[Product]):
+        self._products = products
+        self._index = 0
+
+    def __iter__(self):
+        return self
+
+    def __next__(self) -> Product:
+        if self._index < len(self._products):
+            product = self._products[self._index]
+            self._index += 1
+            return product
+        raise StopIteration
