@@ -1,8 +1,8 @@
-from typing import List, Dict, Any
+from typing import List, Iterator
 
 
 class Product:
-    """Класс для представления продукта."""
+    """Базовый класс для представления продукта."""
 
     def __init__(self, name: str, description: str, price: float, quantity: int):
         self.name: str = name
@@ -12,71 +12,95 @@ class Product:
 
     @property
     def price(self) -> float:
-        """Геттер для атрибута цены."""
         return self.__price
 
     @price.setter
     def price(self, new_price: float) -> None:
-        """Сеттер для атрибута цены с проверкой."""
         if new_price <= 0:
             print("Цена не должна быть нулевая или отрицательная")
         else:
             self.__price = new_price
 
-    @classmethod
-    def new_product(cls, product_data: Dict[str, Any]) -> "Product":
-        """Класс-метод для создания продукта из словаря."""
-        return cls(
-            name=product_data["name"],
-            description=product_data["description"],
-            price=product_data["price"],
-            quantity=product_data["quantity"]
-        )
-
     def __str__(self) -> str:
-        """Строковое представление продукта."""
         return f"{self.name}, {self.__price} руб. Остаток: {self.quantity} шт."
 
     def __add__(self, other: "Product") -> float:
-        """Сложение двух продуктов (цена × количество)."""
+        if type(self) != type(other):
+            raise TypeError("Можно складывать только объекты одинаковых классов")
         return self.__price * self.quantity + other.__price * other.quantity
+
+
+class Smartphone(Product):
+    """Класс для представления смартфона."""
+
+    def __init__(
+        self,
+        name: str,
+        description: str,
+        price: float,
+        quantity: int,
+        efficiency: float,
+        model: str,
+        memory: int,
+        color: str
+    ):
+        super().__init__(name, description, price, quantity)
+        self.efficiency: float = efficiency
+        self.model: str = model
+        self.memory: int = memory
+        self.color: str = color
+
+
+class LawnGrass(Product):
+    """Класс для представления газонной травы."""
+
+    def __init__(
+        self,
+        name: str,
+        description: str,
+        price: float,
+        quantity: int,
+        country: str,
+        germination_period: str,
+        color: str
+    ):
+        super().__init__(name, description, price, quantity)
+        self.country: str = country
+        self.germination_period: str = germination_period
+        self.color: str = color
 
 
 class Category:
     """Класс для представления категории товаров."""
 
-    category_count: int = 0
     product_count: int = 0
 
     def __init__(self, name: str, description: str, products: List[Product]):
         self.name: str = name
         self.description: str = description
-        self.__products: List[Product] = products  # Анализатор увидит это объявление
-
-        Category.category_count += 1
+        self.__products: List[Product] = products
         Category.product_count += len(products)
 
     @property
     def products(self) -> str:
-        """Геттер для приватного атрибута products."""
         result = ""
         for product in self.__products:
             result += f"{product.name}, {product.price} руб. Остаток: {product.quantity} шт.\n"
         return result
 
     def add_product(self, product: Product) -> None:
-        """Метод для добавления продукта в категорию."""
+        if not isinstance(product, Product):
+            raise TypeError("Можно добавлять только объекты класса Product или его наследников")
         self.__products.append(product)
         Category.product_count += 1
 
     def __str__(self) -> str:
-        """Строковое представление категории."""
         total_quantity = sum(product.quantity for product in self.__products)
         return f"{self.name}, количество продуктов: {total_quantity} шт."
 
-    def __iter__(self):
-        """Возвращает итератор по продуктам категории."""
-        return CategoryIterator(self.__products)
+    def __iter__(self) -> Iterator[Product]:
+        """Делает категорию итерируемой."""
+        return iter(self.__products)
 
 
 class CategoryIterator:
