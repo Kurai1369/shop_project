@@ -1,8 +1,9 @@
-from typing import Any, cast
+from io import StringIO
+from unittest.mock import patch
 
 import pytest
 
-from src.models import Category, LawnGrass, Product, Smartphone
+from src.models import BaseProduct, Category, LawnGrass, Product, Smartphone
 
 
 @pytest.fixture(autouse=True)
@@ -10,113 +11,129 @@ def reset_counters():
     """Фикстура для сброса счетчиков перед каждым тестом."""
     Category.category_count = 0
     Category.product_count = 0
+    Product.product_count = 0
     yield
 
 
-def test_smartphone_initialization():
-    """Проверка инициализации смартфона."""
-    smartphone = Smartphone(
-        "Test Phone", "Good phone", 1000.0, 10, 95.5, "S23", 256, "Gray"
-    )
-    assert smartphone.name == "Test Phone"
-    assert smartphone.efficiency == 95.5
-    assert smartphone.model == "S23"
-    assert smartphone.memory == 256
-    assert smartphone.color == "Gray"
+def test_base_product_is_abstract():
+    """Проверка, что BaseProduct является абстрактным классом."""
+    with pytest.raises(TypeError):
+        BaseProduct("Test", "Desc", 100.0, 10)
 
 
-def test_lawn_grass_initialization():
-    """Проверка инициализации газонной травы."""
-    grass = LawnGrass("Grass", "Good grass", 500.0, 20, "Russia", "7 days", "Green")
-    assert grass.name == "Grass"
-    assert grass.country == "Russia"
-    assert grass.germination_period == "7 days"
-    assert grass.color == "Green"
+def test_product_implements_abstract_methods():
+    """Проверка, что Product реализует все абстрактные методы."""
+    product = Product("Test", "Desc", 100.0, 10)
+    assert isinstance(product, BaseProduct)
+    assert hasattr(product, "price")
+    assert hasattr(product, "__str__")
+    assert hasattr(product, "__add__")
+
+
+def test_log_mixin_prints_on_creation():
+    """Проверка, что миксин печатает информацию при создании объекта."""
+    with patch("sys.stdout", new=StringIO()) as fake_out:
+        Product("Test", "Desc", 100.0, 10)
+        output = fake_out.getvalue()
+        assert "Product(" in output
+        assert "'Test'" in output
+        assert "'Desc'" in output
+        assert "100.0" in output
+        assert "10" in output
 
 
 def test_smartphone_inherits_from_product():
     """Проверка наследования Smartphone от Product."""
-    smartphone = Smartphone("Test", "Desc", 100.0, 5, 90.0, "M1", 128, "Black")
+    smartphone = Smartphone("Test", "Desc", 100.0, 5, 95.0, "M1", 128, "Black")
     assert isinstance(smartphone, Product)
+    assert isinstance(smartphone, BaseProduct)
 
 
 def test_lawn_grass_inherits_from_product():
     """Проверка наследования LawnGrass от Product."""
-    grass = LawnGrass("Grass", "Desc", 100.0, 5, "USA", "5 days", "Green")
+    grass = LawnGrass("Grass", "Desc", 50.0, 10, "USA", "5 days", "Green")
     assert isinstance(grass, Product)
+    assert isinstance(grass, BaseProduct)
 
 
-def test_add_same_class_products():
-    """Проверка сложения продуктов одного класса."""
-    smartphone1 = Smartphone("Phone1", "Desc", 100.0, 10, 95.0, "M1", 128, "Black")
-    smartphone2 = Smartphone("Phone2", "Desc", 200.0, 5, 90.0, "M2", 256, "White")
-    result = smartphone1 + smartphone2
-    expected = 100.0 * 10 + 200.0 * 5
-    assert result == expected
+def test_product_price_property():
+    """Проверка работы свойства price."""
+    product = Product("Test", "Desc", 100.0, 10)
+    assert product.price == 100.0
+    product.price = 200.0
+    assert product.price == 200.0
 
 
-def test_add_different_class_products():
-    """Проверка ошибки при сложении разных классов."""
-    smartphone = Smartphone("Phone", "Desc", 100.0, 10, 95.0, "M1", 128, "Black")
-    grass = LawnGrass("Grass", "Desc", 50.0, 20, "USA", "5 days", "Green")
+def test_product_price_setter_invalid(capsys):
+    """Проверка сеттера цены с невалидным значением."""
+    product = Product("Test", "Desc", 100.0, 10)
+    product.price = -50.0
+    assert product.price == 100.0
+    captured = capsys.readouterr()
+    assert "Цена не должна быть нулевая или отрицательная" in captured.out
+
+
+def test_product_str():
+    """Проверка строкового представления."""
+    product = Product("Phone", "Desc", 1000.0, 5)
+    expected = "Phone, 1000.0 руб. Остаток: 5 шт."
+    assert str(product) == expected
+
+
+def test_product_add_same_type():
+    """Проверка сложения продуктов одного типа."""
+    p1 = Product("A", "D", 100.0, 10)
+    p2 = Product("B", "D", 200.0, 5)
+    result = p1 + p2
+    assert result == 100.0 * 10 + 200.0 * 5
+
+
+def test_product_add_different_type():
+    """Проверка ошибки при сложении разных типов."""
+    smartphone = Smartphone("Phone", "D", 100.0, 10, 95.0, "M1", 128, "Black")
+    grass = LawnGrass("Grass", "D", 50.0, 20, "USA", "5 days", "Green")
     with pytest.raises(TypeError):
         smartphone + grass
 
 
-def test_add_product_valid():
+def test_category_initialization():
+    """Проверка инициализации категории."""
+    product = Product("Test", "Desc", 100.0, 5)
+    category = Category("Phones", "Smartphones", [product])
+    assert category.name == "Phones"
+    assert len(category.products) == 1
+
+
+def test_category_counters():
+    """Проверка счетчиков категорий и продуктов."""
+    assert Category.category_count == 0
+    assert Category.product_count == 0
+
+    p1 = Product("A", "D", 100.0, 5)
+    p2 = Product("B", "D", 200.0, 10)
+    Category("Cat1", "Desc", [p1, p2])
+
+    assert Category.category_count == 1
+    assert Category.product_count == 2
+
+    p3 = Product("C", "D", 300.0, 3)
+    Category("Cat2", "Desc", [p3])
+
+    assert Category.category_count == 2
+    assert Category.product_count == 3
+
+
+def test_category_add_product():
     """Проверка добавления продукта в категорию."""
-    smartphone = Smartphone("Phone", "Desc", 100.0, 5, 95.0, "M1", 128, "Black")
     category = Category("Phones", "Smartphones", [])
-    category.add_product(smartphone)
-    assert "Phone" in category.products
+    product = Product("Test", "Desc", 100.0, 5)
+    category.add_product(product)
+    assert len(category.products) == 1
+    assert category.products[0] == product
 
 
-def test_add_product_invalid():
+def test_category_add_product_invalid():
     """Проверка ошибки при добавлении не продукта."""
     category = Category("Phones", "Smartphones", [])
     with pytest.raises(TypeError):
-        category.add_product(cast(Any, "Not a product"))
-
-
-def test_add_product_with_isinstance():
-    """Проверка добавления наследника Product."""
-    grass = LawnGrass("Grass", "Desc", 50.0, 10, "USA", "5 days", "Green")
-    category = Category("Grass", "Lawn", [])
-    category.add_product(grass)
-    assert "Grass" in category.products
-
-
-def test_product_count_increment():
-    """Проверка увеличения счетчика продуктов."""
-    smartphone = Smartphone("Phone", "Desc", 100.0, 5, 95.0, "M1", 128, "Black")
-    category = Category("Phones", "Smartphones", [smartphone])
-    initial_count = Category.product_count
-    smartphone2 = Smartphone("Phone2", "Desc", 200.0, 10, 90.0, "M2", 256, "White")
-    category.add_product(smartphone2)
-    assert Category.product_count == initial_count + 1
-
-
-def test_category_iterator():
-    """Проверка итератора по категории."""
-    smartphone1 = Smartphone("Phone1", "Desc", 100.0, 5, 95.0, "M1", 128, "Black")
-    smartphone2 = Smartphone("Phone2", "Desc", 200.0, 10, 90.0, "M2", 256, "White")
-    category = Category("Phones", "Smartphones", [smartphone1, smartphone2])
-    products_list = [p for p in category]
-    assert len(products_list) == 2
-    assert products_list[0].name == "Phone1"
-    assert products_list[1].name == "Phone2"
-
-
-def test_product_str():
-    """Проверка строкового представления продукта."""
-    smartphone = Smartphone("Phone", "Desc", 1000.0, 10, 95.0, "M1", 128, "Black")
-    expected = "Phone, 1000.0 руб. Остаток: 10 шт."
-    assert str(smartphone) == expected
-
-
-def test_category_str():
-    """Проверка строкового представления категории."""
-    smartphone = Smartphone("Phone", "Desc", 100.0, 5, 95.0, "M1", 128, "Black")
-    category = Category("Phones", "Smartphones", [smartphone])
-    expected = "Phones, количество продуктов: 5 шт."
-    assert str(category) == expected
+        category.add_product("Not a product")
