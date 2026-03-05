@@ -1,5 +1,5 @@
 from abc import ABC, abstractmethod
-from typing import List
+from typing import List, Dict, Any
 
 
 class BaseProduct(ABC):
@@ -45,12 +45,10 @@ class LogMixin:
 class Product(LogMixin, BaseProduct):
     """Класс для представления продукта."""
 
-    category_count: int = 0
-    product_count: int = 0
-
     def __init__(self, name: str, description: str, price: float, quantity: int):
+        if quantity == 0:
+            raise ValueError("Товар с нулевым количеством не может быть добавлен")
         super().__init__(name, description, price, quantity)
-        Product.product_count += 1
 
     @property
     def price(self) -> float:
@@ -115,16 +113,10 @@ class LawnGrass(Product):
 class Category:
     """Класс для представления категории товаров."""
 
-    category_count: int = 0
-    product_count: int = 0
-
     def __init__(self, name: str, description: str, products: List[Product]):
         self.name: str = name
         self.description: str = description
         self.__products: List[Product] = products
-
-        Category.category_count += 1
-        Category.product_count += len(products)
 
     @property
     def products(self) -> List[Product]:
@@ -134,8 +126,18 @@ class Category:
         if not isinstance(product, Product):
             raise TypeError("Можно добавлять только объекты класса Product или его наследников")
         self.__products.append(product)
-        Category.product_count += 1
 
     def __str__(self) -> str:
         total_quantity = sum(product.quantity for product in self.__products)
         return f"{self.name}, количество продуктов: {total_quantity} шт."
+
+    def middle_price(self) -> float:
+        """
+        Подсчитывает средний ценник всех товаров в категории.
+        Возвращает 0, если в категории нет товаров.
+        """
+        try:
+            total_price = sum(product.price for product in self.__products)
+            return total_price / len(self.__products)
+        except ZeroDivisionError:
+            return 0

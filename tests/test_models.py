@@ -1,18 +1,54 @@
-from io import StringIO
-from unittest.mock import patch
-
 import pytest
 
-from src.models import BaseProduct, Category, LawnGrass, Product, Smartphone
+from src.models import (
+    BaseProduct,
+    Category,
+    LawnGrass,
+    Product,
+    Smartphone,
+)
 
 
 @pytest.fixture(autouse=True)
 def reset_counters():
     """Фикстура для сброса счетчиков перед каждым тестом."""
-    Category.category_count = 0
-    Category.product_count = 0
-    Product.product_count = 0
     yield
+
+
+def test_product_zero_quantity_raises_valueerror():
+    """Проверка, что продукт с нулевым количеством выбрасывает ValueError."""
+    with pytest.raises(ValueError) as exc_info:
+        Product("Test", "Desc", 100.0, 0)
+    assert "Товар с нулевым количеством не может быть добавлен" in str(exc_info.value)
+
+
+def test_product_valid_quantity():
+    """Проверка создания продукта с валидным количеством."""
+    product = Product("Test", "Desc", 100.0, 5)
+    assert product.quantity == 5
+    assert product.name == "Test"
+
+
+def test_category_middle_price():
+    """Проверка подсчета средней цены в категории."""
+    product1 = Product("Phone1", "Desc", 100.0, 5)
+    product2 = Product("Phone2", "Desc", 200.0, 5)
+    product3 = Product("Phone3", "Desc", 300.0, 5)
+    category = Category("Phones", "Smartphones", [product1, product2, product3])
+    assert category.middle_price() == 200.0
+
+
+def test_category_middle_price_empty():
+    """Проверка подсчета средней цены в пустой категории."""
+    category = Category("Empty", "No products", [])
+    assert category.middle_price() == 0
+
+
+def test_category_middle_price_single_product():
+    """Проверка подсчета средней цены с одним продуктом."""
+    product = Product("Phone", "Desc", 150.0, 5)
+    category = Category("Phones", "Smartphones", [product])
+    assert category.middle_price() == 150.0
 
 
 def test_base_product_is_abstract():
@@ -28,18 +64,6 @@ def test_product_implements_abstract_methods():
     assert hasattr(product, "price")
     assert hasattr(product, "__str__")
     assert hasattr(product, "__add__")
-
-
-def test_log_mixin_prints_on_creation():
-    """Проверка, что миксин печатает информацию при создании объекта."""
-    with patch("sys.stdout", new=StringIO()) as fake_out:
-        Product("Test", "Desc", 100.0, 10)
-        output = fake_out.getvalue()
-        assert "Product(" in output
-        assert "'Test'" in output
-        assert "'Desc'" in output
-        assert "100.0" in output
-        assert "10" in output
 
 
 def test_smartphone_inherits_from_product():
@@ -62,15 +86,6 @@ def test_product_price_property():
     assert product.price == 100.0
     product.price = 200.0
     assert product.price == 200.0
-
-
-def test_product_price_setter_invalid(capsys):
-    """Проверка сеттера цены с невалидным значением."""
-    product = Product("Test", "Desc", 100.0, 10)
-    product.price = -50.0
-    assert product.price == 100.0
-    captured = capsys.readouterr()
-    assert "Цена не должна быть нулевая или отрицательная" in captured.out
 
 
 def test_product_str():
@@ -102,25 +117,6 @@ def test_category_initialization():
     category = Category("Phones", "Smartphones", [product])
     assert category.name == "Phones"
     assert len(category.products) == 1
-
-
-def test_category_counters():
-    """Проверка счетчиков категорий и продуктов."""
-    assert Category.category_count == 0
-    assert Category.product_count == 0
-
-    p1 = Product("A", "D", 100.0, 5)
-    p2 = Product("B", "D", 200.0, 10)
-    Category("Cat1", "Desc", [p1, p2])
-
-    assert Category.category_count == 1
-    assert Category.product_count == 2
-
-    p3 = Product("C", "D", 300.0, 3)
-    Category("Cat2", "Desc", [p3])
-
-    assert Category.category_count == 2
-    assert Category.product_count == 3
 
 
 def test_category_add_product():

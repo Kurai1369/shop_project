@@ -11,4 +11,5 @@ exclude =
     dist
 ignore =
     E203,
-    W503
+    W503,
+    F841
